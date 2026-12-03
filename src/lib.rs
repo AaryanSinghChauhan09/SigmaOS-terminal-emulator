@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-terminal-emulator — VT/ANSI terminal emulation core.
 //!
 //! Provides a pure-Rust terminal parser (CSI/OSC/DCS sequences), a grid
 //! model (rows × cols of styled cells), and a PTY session manager.
-//! Inspired by Kitty / foot / Alacritty architecture.
+//! SigmaOS-native component
 //!
 //! Design principles: single responsibility, fail-fast, no unsafe, no I/O
 //! in the core (all tests are deterministic unit tests).
