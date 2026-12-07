@@ -1,4 +1,4 @@
-use sigmaos_component::{EscapeParser, Grid, TermAction, Terminal};
+use sigmaos_terminal_emulator::{EscapeParser, Grid, TermAction, Terminal};
 
 #[test]
 fn terminal_grid_round_trip() {
@@ -25,9 +25,9 @@ fn grid_erase_row() {
     g.set(
         0,
         0,
-        sigmaos_component::Cell {
+        sigmaos_terminal_emulator::Cell {
             ch: 'Z',
-            attrs: sigmaos_component::Attrs::default(),
+            attrs: sigmaos_terminal_emulator::Attrs::default(),
         },
     )
     .unwrap();
