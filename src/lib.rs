@@ -25,14 +25,14 @@ pub enum TermError {
 impl fmt::Display for TermError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidDimension { width, height } =>
-                write!(f, "invalid terminal dimension: {width}×{height}"),
-            Self::OutOfBounds { row, col } =>
-                write!(f, "cursor out of bounds: row={row} col={col}"),
-            Self::InvalidEscapeSequence(s) =>
-                write!(f, "invalid escape sequence: {s:?}"),
-            Self::PtyNotSpawned =>
-                write!(f, "PTY session not spawned"),
+            Self::InvalidDimension { width, height } => {
+                write!(f, "invalid terminal dimension: {width}×{height}")
+            }
+            Self::OutOfBounds { row, col } => {
+                write!(f, "cursor out of bounds: row={row} col={col}")
+            }
+            Self::InvalidEscapeSequence(s) => write!(f, "invalid escape sequence: {s:?}"),
+            Self::PtyNotSpawned => write!(f, "PTY session not spawned"),
         }
     }
 }
@@ -46,31 +46,31 @@ impl std::error::Error for TermError {}
 pub struct Rgb(pub u8, pub u8, pub u8);
 
 impl Rgb {
-    pub const WHITE:   Self = Rgb(255, 255, 255);
-    pub const BLACK:   Self = Rgb(0,   0,   0);
+    pub const WHITE: Self = Rgb(255, 255, 255);
+    pub const BLACK: Self = Rgb(0, 0, 0);
     pub const DEFAULT: Self = Rgb(204, 204, 204);
 }
 
 /// Text attributes for a single terminal cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Attrs {
-    pub bold:      bool,
-    pub italic:    bool,
+    pub bold: bool,
+    pub italic: bool,
     pub underline: bool,
-    pub reverse:   bool,
-    pub fg:        Rgb,
-    pub bg:        Rgb,
+    pub reverse: bool,
+    pub fg: Rgb,
+    pub bg: Rgb,
 }
 
 impl Default for Attrs {
     fn default() -> Self {
         Self {
-            bold:      false,
-            italic:    false,
+            bold: false,
+            italic: false,
             underline: false,
-            reverse:   false,
-            fg:        Rgb::DEFAULT,
-            bg:        Rgb::BLACK,
+            reverse: false,
+            fg: Rgb::DEFAULT,
+            bg: Rgb::BLACK,
         }
     }
 }
@@ -78,12 +78,17 @@ impl Default for Attrs {
 /// A single character cell in the terminal grid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cell {
-    pub ch:    char,
+    pub ch: char,
     pub attrs: Attrs,
 }
 
 impl Default for Cell {
-    fn default() -> Self { Self { ch: ' ', attrs: Attrs::default() } }
+    fn default() -> Self {
+        Self {
+            ch: ' ',
+            attrs: Attrs::default(),
+        }
+    }
 }
 
 // ── Grid ──────────────────────────────────────────────────────────────────────
@@ -91,15 +96,18 @@ impl Default for Cell {
 /// A fixed-size grid of terminal cells.
 #[derive(Debug)]
 pub struct Grid {
-    pub rows:  u16,
-    pub cols:  u16,
+    pub rows: u16,
+    pub cols: u16,
     cells: Vec<Cell>,
 }
 
 impl Grid {
     pub fn new(rows: u16, cols: u16) -> Result<Self, TermError> {
         if rows == 0 || cols == 0 {
-            return Err(TermError::InvalidDimension { width: cols, height: rows });
+            return Err(TermError::InvalidDimension {
+                width: cols,
+                height: rows,
+            });
         }
         Ok(Self {
             rows,
@@ -142,7 +150,8 @@ impl Grid {
         let n = n.min(self.rows) as usize;
         let cols = self.cols as usize;
         self.cells.drain(..n * cols);
-        self.cells.extend(std::iter::repeat(Cell::default()).take(n * cols));
+        self.cells
+            .extend(std::iter::repeat(Cell::default()).take(n * cols));
     }
 }
 
@@ -150,13 +159,19 @@ impl Grid {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Cursor {
-    pub row:     u16,
-    pub col:     u16,
+    pub row: u16,
+    pub col: u16,
     pub visible: bool,
 }
 
 impl Cursor {
-    pub fn new() -> Self { Self { row: 0, col: 0, visible: true } }
+    pub fn new() -> Self {
+        Self {
+            row: 0,
+            col: 0,
+            visible: true,
+        }
+    }
 }
 
 // ── ANSI escape sequence parser ───────────────────────────────────────────────
@@ -216,14 +231,19 @@ enum ParseState {
 }
 
 impl EscapeParser {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Feed a single byte; returns any completed action.
     pub fn feed(&mut self, byte: u8) -> Option<TermAction> {
         let ch = byte as char;
         match self.state {
             ParseState::Ground => match byte {
-                0x1b => { self.state = ParseState::Escape; None }
+                0x1b => {
+                    self.state = ParseState::Escape;
+                    None
+                }
                 b'\r' => Some(TermAction::CarriageReturn),
                 b'\n' => Some(TermAction::LineFeed),
                 b'\x08' => Some(TermAction::Backspace),
@@ -231,12 +251,23 @@ impl EscapeParser {
                 b'\x09' => Some(TermAction::Tab),
                 _ if !ch.is_control() => Some(TermAction::Print(ch)),
                 _ => None,
-            }
+            },
             ParseState::Escape => match byte {
-                b'[' => { self.state = ParseState::Csi; self.buf.clear(); None }
-                b']' => { self.state = ParseState::Osc; self.buf.clear(); None }
-                _    => { self.state = ParseState::Ground; Some(TermAction::Ignore) }
-            }
+                b'[' => {
+                    self.state = ParseState::Csi;
+                    self.buf.clear();
+                    None
+                }
+                b']' => {
+                    self.state = ParseState::Osc;
+                    self.buf.clear();
+                    None
+                }
+                _ => {
+                    self.state = ParseState::Ground;
+                    Some(TermAction::Ignore)
+                }
+            },
             ParseState::Csi => {
                 // Collect until a final byte (0x40–0x7E)
                 if byte >= 0x40 && byte <= 0x7e {
@@ -266,9 +297,7 @@ impl EscapeParser {
     }
 
     fn parse_csi(params: &str, final_byte: char) -> Option<TermAction> {
-        let nums: Vec<u16> = params.split(';')
-            .filter_map(|s| s.parse().ok())
-            .collect();
+        let nums: Vec<u16> = params.split(';').filter_map(|s| s.parse().ok()).collect();
         let n = |idx: usize, def: u16| nums.get(idx).copied().unwrap_or(def);
 
         Some(match final_byte {
@@ -276,11 +305,14 @@ impl EscapeParser {
             'B' => TermAction::CursorDown(n(0, 1)),
             'C' => TermAction::CursorForward(n(0, 1)),
             'D' => TermAction::CursorBackward(n(0, 1)),
-            'H' | 'f' => TermAction::CursorPosition { row: n(0, 1), col: n(1, 1) },
+            'H' | 'f' => TermAction::CursorPosition {
+                row: n(0, 1),
+                col: n(1, 1),
+            },
             'K' => TermAction::EraseLine(n(0, 0) as u8),
             'J' => TermAction::EraseDisplay(n(0, 0) as u8),
             'm' => TermAction::SetAttrs(nums),
-            _   => TermAction::Ignore,
+            _ => TermAction::Ignore,
         })
     }
 }
@@ -289,20 +321,20 @@ impl EscapeParser {
 
 /// A terminal emulator session: grid + cursor + current attrs.
 pub struct Terminal {
-    pub grid:   Grid,
+    pub grid: Grid,
     pub cursor: Cursor,
-    pub attrs:  Attrs,
-    pub title:  String,
-    parser:     EscapeParser,
+    pub attrs: Attrs,
+    pub title: String,
+    parser: EscapeParser,
 }
 
 impl Terminal {
     pub fn new(rows: u16, cols: u16) -> Result<Self, TermError> {
         Ok(Self {
-            grid:   Grid::new(rows, cols)?,
+            grid: Grid::new(rows, cols)?,
             cursor: Cursor::new(),
-            attrs:  Attrs::default(),
-            title:  String::from("SigmaOS Terminal"),
+            attrs: Attrs::default(),
+            title: String::from("SigmaOS Terminal"),
             parser: EscapeParser::new(),
         })
     }
@@ -324,13 +356,24 @@ impl Terminal {
                     self.cursor.col = 0;
                     self.advance_row()?;
                 }
-                let cell = Cell { ch, attrs: self.attrs };
+                let cell = Cell {
+                    ch,
+                    attrs: self.attrs,
+                };
                 self.grid.set(self.cursor.row, self.cursor.col, cell)?;
                 self.cursor.col += 1;
             }
-            TermAction::CarriageReturn => { self.cursor.col = 0; }
-            TermAction::LineFeed => { self.advance_row()?; }
-            TermAction::Backspace => { if self.cursor.col > 0 { self.cursor.col -= 1; } }
+            TermAction::CarriageReturn => {
+                self.cursor.col = 0;
+            }
+            TermAction::LineFeed => {
+                self.advance_row()?;
+            }
+            TermAction::Backspace => {
+                if self.cursor.col > 0 {
+                    self.cursor.col -= 1;
+                }
+            }
             TermAction::Tab => {
                 let next = ((self.cursor.col / 8) + 1) * 8;
                 self.cursor.col = next.min(self.grid.cols - 1);
@@ -355,35 +398,39 @@ impl Terminal {
             }
             TermAction::EraseLine(mode) => {
                 match mode {
-                    0 => { // erase to end of line
+                    0 => {
+                        // erase to end of line
                         for c in self.cursor.col..self.grid.cols {
                             self.grid.set(self.cursor.row, c, Cell::default())?;
                         }
                     }
-                    1 => { // erase to start of line
+                    1 => {
+                        // erase to start of line
                         for c in 0..=self.cursor.col {
                             self.grid.set(self.cursor.row, c, Cell::default())?;
                         }
                     }
-                    2 => { self.grid.erase_row(self.cursor.row)?; }
-                    _ => {}
-                }
-            }
-            TermAction::EraseDisplay(mode) => {
-                match mode {
                     2 => {
-                        for r in 0..self.grid.rows {
-                            self.grid.erase_row(r)?;
-                        }
-                        self.cursor = Cursor::new();
+                        self.grid.erase_row(self.cursor.row)?;
                     }
                     _ => {}
                 }
             }
+            TermAction::EraseDisplay(mode) => match mode {
+                2 => {
+                    for r in 0..self.grid.rows {
+                        self.grid.erase_row(r)?;
+                    }
+                    self.cursor = Cursor::new();
+                }
+                _ => {}
+            },
             TermAction::SetAttrs(params) => {
                 self.apply_sgr(&params);
             }
-            TermAction::SetTitle(t) => { self.title = t; }
+            TermAction::SetTitle(t) => {
+                self.title = t;
+            }
             TermAction::Ignore => {}
         }
         Ok(())
@@ -399,14 +446,17 @@ impl Terminal {
     }
 
     fn apply_sgr(&mut self, params: &[u16]) {
-        if params.is_empty() { self.attrs = Attrs::default(); return; }
+        if params.is_empty() {
+            self.attrs = Attrs::default();
+            return;
+        }
         for &p in params {
             match p {
-                0  => self.attrs = Attrs::default(),
-                1  => self.attrs.bold = true,
-                3  => self.attrs.italic = true,
-                4  => self.attrs.underline = true,
-                7  => self.attrs.reverse = true,
+                0 => self.attrs = Attrs::default(),
+                1 => self.attrs.bold = true,
+                3 => self.attrs.italic = true,
+                4 => self.attrs.underline = true,
+                7 => self.attrs.reverse = true,
                 22 => self.attrs.bold = false,
                 23 => self.attrs.italic = false,
                 24 => self.attrs.underline = false,
@@ -423,8 +473,14 @@ impl Terminal {
 
 fn ansi_color(idx: u16) -> Rgb {
     const PALETTE: [Rgb; 8] = [
-        Rgb(0,0,0), Rgb(170,0,0), Rgb(0,170,0), Rgb(170,85,0),
-        Rgb(0,0,170), Rgb(170,0,170), Rgb(0,170,170), Rgb(170,170,170),
+        Rgb(0, 0, 0),
+        Rgb(170, 0, 0),
+        Rgb(0, 170, 0),
+        Rgb(170, 85, 0),
+        Rgb(0, 0, 170),
+        Rgb(170, 0, 170),
+        Rgb(0, 170, 170),
+        Rgb(170, 170, 170),
     ];
     PALETTE.get(idx as usize).copied().unwrap_or(Rgb::DEFAULT)
 }
@@ -438,7 +494,10 @@ mod tests {
     #[test]
     fn test_grid_basic_set_get() {
         let mut g = Grid::new(24, 80).unwrap();
-        let cell = Cell { ch: 'X', attrs: Attrs::default() };
+        let cell = Cell {
+            ch: 'X',
+            attrs: Attrs::default(),
+        };
         g.set(0, 0, cell.clone()).unwrap();
         assert_eq!(g.get(0, 0).unwrap(), &cell);
     }
@@ -459,8 +518,24 @@ mod tests {
     #[test]
     fn test_grid_scroll_up() {
         let mut g = Grid::new(3, 2).unwrap();
-        g.set(0, 0, Cell { ch: 'A', attrs: Attrs::default() }).unwrap();
-        g.set(1, 0, Cell { ch: 'B', attrs: Attrs::default() }).unwrap();
+        g.set(
+            0,
+            0,
+            Cell {
+                ch: 'A',
+                attrs: Attrs::default(),
+            },
+        )
+        .unwrap();
+        g.set(
+            1,
+            0,
+            Cell {
+                ch: 'B',
+                attrs: Attrs::default(),
+            },
+        )
+        .unwrap();
         g.scroll_up(1);
         assert_eq!(g.get(0, 0).unwrap().ch, 'B');
         assert_eq!(g.get(1, 0).unwrap().ch, ' ');
@@ -476,7 +551,9 @@ mod tests {
     #[test]
     fn test_escape_parser_csi_cursor_up() {
         let mut p = EscapeParser::new();
-        p.feed(0x1b); p.feed(b'['); p.feed(b'3'); // CSI 3 A
+        p.feed(0x1b);
+        p.feed(b'[');
+        p.feed(b'3'); // CSI 3 A
         let a = p.feed(b'A');
         assert_eq!(a, Some(TermAction::CursorUp(3)));
     }
@@ -484,11 +561,15 @@ mod tests {
     #[test]
     fn test_escape_parser_csi_move() {
         let mut p = EscapeParser::new();
-        for b in b"\x1b[5;10H" { p.feed(*b); }
+        for b in b"\x1b[5;10H" {
+            p.feed(*b);
+        }
         // Last byte triggers
         let mut p2 = EscapeParser::new();
         let mut last = None;
-        for b in b"\x1b[5;10H" { last = p2.feed(*b); }
+        for b in b"\x1b[5;10H" {
+            last = p2.feed(*b);
+        }
         assert_eq!(last, Some(TermAction::CursorPosition { row: 5, col: 10 }));
     }
 
