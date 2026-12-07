@@ -151,7 +151,7 @@ impl Grid {
         let cols = self.cols as usize;
         self.cells.drain(..n * cols);
         self.cells
-            .extend(std::iter::repeat(Cell::default()).take(n * cols));
+            .extend(std::iter::repeat_n(Cell::default(), n * cols));
     }
 }
 
@@ -270,7 +270,7 @@ impl EscapeParser {
             },
             ParseState::Csi => {
                 // Collect until a final byte (0x40–0x7E)
-                if byte >= 0x40 && byte <= 0x7e {
+                if (0x40..=0x7e).contains(&byte) {
                     let seq = std::mem::take(&mut self.buf);
                     self.state = ParseState::Ground;
                     Self::parse_csi(&seq, ch)
@@ -416,15 +416,14 @@ impl Terminal {
                     _ => {}
                 }
             }
-            TermAction::EraseDisplay(mode) => match mode {
-                2 => {
+            TermAction::EraseDisplay(mode) => {
+                if mode == 2 {
                     for r in 0..self.grid.rows {
                         self.grid.erase_row(r)?;
                     }
                     self.cursor = Cursor::new();
                 }
-                _ => {}
-            },
+            }
             TermAction::SetAttrs(params) => {
                 self.apply_sgr(&params);
             }
