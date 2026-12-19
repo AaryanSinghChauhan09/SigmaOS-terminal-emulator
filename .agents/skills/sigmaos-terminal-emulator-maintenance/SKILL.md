@@ -1,6 +1,6 @@
 ---
 name: sigmaos-terminal-emulator-maintenance
-description: Maintain SigmaOS-terminal-emulator (system): VT/ANSI terminal parser, cell grid model, and terminal emulator engine
+description: "Maintain SigmaOS-terminal-emulator (system): VT/ANSI terminal parser, cell grid model, and terminal emulator engine"
 ---
 
 # SigmaOS-terminal-emulator Maintenance & Parity Skill
