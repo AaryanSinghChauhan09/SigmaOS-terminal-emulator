@@ -1,6 +1,6 @@
 # SigmaOS-terminal-emulator
 
-No GitHub description is set; component scope remains unclassified.
+VT/ANSI terminal parser, cell grid model, and terminal emulator engine.
 
 - **Category:** Shell
 - **Engine:** shell
