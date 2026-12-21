@@ -4,7 +4,7 @@ VT/ANSI terminal parser, cell grid model, and terminal emulator engine
 
 ## Overview
 
-`SigmaOS-terminal-emulator` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-terminal-emulator` — VT/ANSI terminal parser, cell grid model, and terminal emulator engine. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
