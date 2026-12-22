@@ -4,7 +4,7 @@ VT/ANSI terminal parser, cell grid model, and terminal emulator engine
 
 ## Component contract
 
-- **Provides:** terminal-emulator, ansi-parser, grid-model
+- **Provides:** `terminal-emulator`, `ansi-parser`, `grid-model`
 - **Maturity:** Implemented
 - **Language:** rust
 
