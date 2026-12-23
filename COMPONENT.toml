@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "VT/ANSI terminal parser, cell grid model, and terminal emulator engine"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
